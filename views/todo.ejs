@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Todo List - <%= user.username %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style> body { background: #f8f9fa; } </style>
+</head>
+<body class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center">
+    <h1>Todo List - <%= user.username %> (<%= user.role %>)</h1>
+    <a href="/logout" class="btn btn-danger">Đăng xuất</a>
+  </div>
+
+  <!-- Progress bar Level 2 -->
+  <div class="my-4">
+    <h5>Tiến độ hoàn thành: <%= progress %>%</h5>
+    <div class="progress" style="height: 25px;">
+      <div class="progress-bar progress-bar-striped bg-success" style="width: <%= progress %>%">
+        <%= progress %>%
+      </div>
+    </div>
+  </div>
+
+  <!-- Form thêm task -->
+  <form method="POST" action="/tasks" class="row g-3 mb-4">
+    <div class="col-md-6">
+      <input type="text" name="title" class="form-control" placeholder="Nhập công việc mới..." required>
+    </div>
+    <% if (user.role === 'admin') { %>
+      <div class="col-md-4">
+        <select name="assignees" class="form-control" multiple size="3">
+          <% allUsers.forEach(u => { %>
+            <option value="<%= u._id %>"><%= u.fullName %> (@<%= u.username %>)</option>
+          <% }) %>
+        </select>
+      </div>
+    <% } else { %>
+      <input type="hidden" name="assignees" value="<%= currentUserId %>">
+    <% } %>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary w-100">Thêm</button>
+    </div>
+  </form>
+
+  <ul class="list-group">
+    <% tasks.forEach(task => { %>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <div>
+          <strong><%= task.title %></strong><br>
+          <small class="text-muted">
+            Tạo bởi: <%= task.createdBy.fullName %> | 
+            Giao cho: <%= task.assignees.map(a => a.fullName).join(', ') %>
+          </small>
+        </div>
+        <div>
+          <% if (task.isCompleted) { %>
+            <span class="badge bg-success">Hoàn thành <%= task.completedAt ? new Date(task.completedAt).toLocaleString('vi-VN') : '' %></span>
+          <% } else if (task.completedByMe) { %>
+            <span class="badge bg-info">Bạn đã hoàn thành</span>
+          <% } else { %>
+            <form method="POST" action="/tasks/<%= task._id %>/complete" style="display:inline;">
+              <button class="btn btn-sm btn-success">Hoàn thành</button>
+            </form>
+          <% } %>
+          <form method="POST" action="/tasks/<%= task._id %>/delete" style="display:inline;">
+            <button class="btn btn-sm btn-danger">Xóa</button>
+          </form>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+
+  <% if (tasks.length === 0) { %>
+    <p class="text-center text-muted mt-5">Chưa có công việc nào. Hãy thêm mới!</p>
+  <% } %>
+</body>
+</html>
